@@ -35,6 +35,7 @@ get_asset_url() {
     release_json=$(curl -fsSL "https://api.github.com/repos/${repo}/releases/latest")
     latest_tag=$(jq -r '.tag_name' <<< "$release_json")
 
+    # If updating, check if there is a new version to install
     if $update ; then
         local stored_tag
         stored_tag=$(yq -r ".\"$repo\" // \"null\"" "$versions_file")
@@ -158,6 +159,19 @@ if localsend_deb_url=$(get_asset_url "localsend/localsend" "LocalSend-.*-linux-x
         sed '$a StartupWMClass=org.localsend.localsend_app' /usr/share/applications/localsend_app.desktop \
             > ~/.local/share/applications/localsend_app.desktop
     fi
+fi
+
+# espanso
+if espanso_deb_url=$(get_asset_url "espanso/espanso" "espanso-debian-${XDG_SESSION_TYPE}-amd64.deb") ; then
+    wget -qO espanso.deb "$espanso_deb_url"
+    sudo apt-get install -y ./espanso.deb
+
+    if [ "$XDG_SESSION_TYPE" == "wayland" ] ; then
+        sudo setcap "cap_dac_override+p" "$(which espanso)"
+    fi
+
+    espanso service register
+    espanso start
 fi
 
 #################### UNCONVENTIONAL INSTALLATIONS ####################
