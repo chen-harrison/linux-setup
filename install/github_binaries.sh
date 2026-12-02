@@ -5,6 +5,12 @@ set -e
 update=false
 [[ "$1" == "--update" ]] && update=true
 
+# Create multiple representations of device arch, since packages use diff conventions
+dpkg_arch=$(dpkg --print-architecture)  # amd64 or arm64
+uname_arch=$(uname -m)                  # x86_64 or aarch64
+mixed_arch=$uname_arch                  # x86_64 or arm64
+[[ "$mixed_arch" == "aarch64" ]] && mixed_arch=$dpkg_arch
+
 # Install missing dependencies
 missing_deps=()
 for pkg in curl jq unzip wget ; do
@@ -16,10 +22,8 @@ if (( ${#missing_deps[@]} )) ; then
 fi
 
 if ! command -v yq &> /dev/null ; then
-    yq_url=$(curl -fsSL https://api.github.com/repos/mikefarah/yq/releases/latest | jq -r '.assets[].browser_download_url' | grep -e "yq_linux_amd64$")
-    wget -qO yq "$yq_url"
-    chmod +x yq
-    sudo mv yq /usr/local/bin/yq
+    sudo wget -qO "/usr/local/bin/yq https://github.com/mikefarah/yq/releases/latest/download/yq_linux_${dpkg_arch}"
+    sudo chmod +x /usr/local/bin/yq
 fi
 
 # Maintain a file that tracks the release branches of each package
@@ -52,12 +56,6 @@ get_asset_url() {
 
 # Make sure this directory exists
 mkdir -p ~/.local/bin
-
-# Create multiple representations of device arch, since packages use diff conventions
-dpkg_arch=$(dpkg --print-architecture)  # amd64 or arm64
-uname_arch=$(uname -m)                  # x86_64 or aarch64
-mixed_arch=$uname_arch                  # x86_64 or arm64
-[[ "$mixed_arch" == "aarch64" ]] && mixed_arch=$dpkg_arch
 
 tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT
@@ -153,6 +151,8 @@ fi
 if localsend_deb_url=$(get_asset_url "localsend/localsend" "LocalSend-.*-linux-x86-64.deb") ; then
     wget -qO localsend.deb "$localsend_deb_url"
     sudo apt-get install -y ./localsend.deb
+
+    # TODO: add localsend-cli
 
     if ! $update ; then
         mkdir -p ~/.local/share/applications
