@@ -13,20 +13,30 @@ sudo apt-get update -qq && sudo apt-get install -y \
     wget
 
 # Firefox (DEB)
-sudo apt-get remove --purge -y firefox
-sudo snap remove --purge firefox
 sudo install -d -m 0755 /etc/apt/keyrings
 wget -q https://packages.mozilla.org/apt/repo-signing-key.gpg -O- | sudo tee /etc/apt/keyrings/packages.mozilla.org.asc > /dev/null
-echo "deb [signed-by=/etc/apt/keyrings/packages.mozilla.org.asc] https://packages.mozilla.org/apt mozilla main" | sudo tee /etc/apt/sources.list.d/mozilla.list > /dev/null
-echo -e "Package: firefox\nPin: release o=Ubuntu\nPin-Priority: -1" | sudo tee /etc/apt/preferences.d/mozilla
-sudo apt-get update -q && sudo apt-get install -y firefox
 
-# # WideVineCdm plugin fix for Firefox
-# insert_string='owner @{HOME}/.{firefox,mozilla}/**/gmp-widevinecdm/*/lib*so m,'
-# if ! grep -Fq "$insert_string" /etc/apparmor.d/usr.bin.firefox ; then
-#     sudo sed -i "/# per-user firefox configuration/a\  $insert_string" /etc/apparmor.d/usr.bin.firefox
-#     sudo apparmor_parser --replace /etc/apparmor.d/usr.bin.firefox
-# fi
+sudo rm -f /etc/apt/sources.list.d/mozilla.list     # Delete this file if it exists from prev installs
+sudo tee /etc/apt/sources.list.d/mozilla.sources > /dev/null << EOF
+Types: deb
+URIs: https://packages.mozilla.org/apt
+Suites: mozilla
+Components: main
+Signed-By: /etc/apt/keyrings/packages.mozilla.org.asc
+EOF
+
+sudo tee /etc/apt/preferences.d/mozilla > /dev/null << EOF
+Package: *
+Pin: origin packages.mozilla.org
+Pin-Priority: 1000
+
+Package: firefox
+Pin: release o=Ubuntu
+Pin-Priority: -1
+EOF
+
+sudo snap remove --purge firefox
+sudo apt-get update -q && sudo apt-get install -y firefox
 
 # Spotify
 curl -sS https://download.spotify.com/debian/pubkey_5384CE82BA52C83A.asc | sudo gpg --dearmor --yes -o /etc/apt/trusted.gpg.d/spotify.gpg
