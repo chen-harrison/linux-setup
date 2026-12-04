@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 # Pass --update to check installed tools against their latest GitHub release instead of reinstalling unconditionally
 update=false

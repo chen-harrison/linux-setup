@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 git clone https://github.com/chen-harrison/dotfiles.git ~/dotfiles
 

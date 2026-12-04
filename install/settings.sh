@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 # Run from repo root
 cd "$(dirname "$0")/.."
